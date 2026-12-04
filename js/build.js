@@ -151,7 +151,8 @@ Fliplet.Widget.instance('email-verification', function(data) {
 
               return dataSource.sendValidation({
                 type: type,
-                where: where
+                where: where,
+                codeFormat: 'alphanumeric'
               })
                 .then(function() {
                   Fliplet.App.Storage.set('user-email', vmData.email);
@@ -265,12 +266,22 @@ Fliplet.Widget.instance('email-verification', function(data) {
               var where = {};
 
               where[columns[type + 'Match']] = vmData.email;
-              dataSource.sendValidation({
+
+              return dataSource.sendValidation({
                 type: type,
-                where: where
+                where: where,
+                codeFormat: 'alphanumeric'
               });
+            })
+            .then(function() {
               vmData.codeError = false;
               vmData.resentCode = true;
+            })
+            .catch(function(error) {
+              // A refused resend (e.g. the resend cooldown) must not look like a new code was sent
+              vmData.codeErrorMessage = Fliplet.parseError(error);
+              vmData.codeError = true;
+              vmData.resentCode = false;
             });
         },
         back: function() {

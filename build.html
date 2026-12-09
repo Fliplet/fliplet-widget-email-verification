@@ -29,7 +29,7 @@
           <p v-html="$t('widgets.login.emailVerification.code.checkSMS')">Enter the verification code that was sent to the phone number associated with <span class="input-email" ref="storedEmail"></span>.</p>
         </template>
       <div class="form-group input-wrapper" v-bind:class="{ 'has-error': codeError}">
-        <input type="tel" v-model="code" class="verify_pin form-control" ref="verificationCode" :placeholder="$t('widgets.login.emailVerification.code.placeholder')">
+        <input type="text" inputmode="text" autocapitalize="characters" autocomplete="one-time-code" autocorrect="off" spellcheck="false" v-model="code" class="verify_pin form-control" ref="verificationCode" :placeholder="$t('widgets.login.emailVerification.code.placeholder')">
         <span v-on:click="back" class="fa fa-chevron-left back"></span>
       </div>
       <p class="pin-error text-danger">\{{ codeErrorMessage }}</p>

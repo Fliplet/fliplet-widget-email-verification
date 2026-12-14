@@ -34,7 +34,7 @@
       </div>
       <p class="pin-error text-danger">\{{ codeErrorMessage }}</p>
       <button class="btn btn-primary verify-code" type="submit" v-html="$t('widgets.login.emailVerification.code.actions.verify')">Verify</button>
-      <span v-on:click="resendCode" class="btn btn-link resend-code" v-html="$t('widgets.login.emailVerification.code.actions.resend')">Resend verification code</span>
+      <span v-on:click="resendCode" class="btn btn-link resend-code" v-bind:class="{ disabled: resending }" v-html="$t('widgets.login.emailVerification.code.actions.resend')">Resend verification code</span>
       <p class="pin-resent text-success" v-html="$t('widgets.login.emailVerification.code.newCodeSent')">A new verification code was sent to your email.</p>
     </form>
   </div>

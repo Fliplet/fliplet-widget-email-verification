@@ -75,8 +75,8 @@ Fliplet.Widget.instance('email-verification', function(data) {
       el.css('overflow', 'auto');
     }
 
-    // Goes up each time the person leaves or reopens the code screen, so a
-    // resend answered after that is ignored
+    // Goes up each time the person opens or leaves the code screen, so a
+    // resend or code check answered after that is ignored
     var codeScreenVisit = 0;
 
     var vmData = {
@@ -177,6 +177,8 @@ Fliplet.Widget.instance('email-verification', function(data) {
             });
         },
         validate: function() {
+          var visit = codeScreenVisit;
+
           Fliplet.Analytics.trackEvent({
             category: 'email_verification',
             action: 'code_verify'
@@ -229,6 +231,7 @@ Fliplet.Widget.instance('email-verification', function(data) {
                       });
                       vmData.verifyCode = false;
                       vmData.confirmation = true;
+                      codeScreenVisit++;
                       vmData.codeError = false;
                       vmData.resentCode = false;
                     })
@@ -237,6 +240,11 @@ Fliplet.Widget.instance('email-verification', function(data) {
                         category: 'email_verification',
                         action: 'authenticate_fail'
                       });
+
+                      if (visit !== codeScreenVisit) {
+                        return;
+                      }
+
                       vmData.codeError = true;
                       vmData.codeErrorMessage = Fliplet.parseError(error);
                       vmData.resentCode = false;
@@ -445,7 +453,7 @@ Fliplet.Widget.instance('email-verification', function(data) {
           }
         },
         emailError: function(newVal) {
-          if (newVal) {
+          if (newVal && vmData.auth) {
             setTimeout(function() {
               app.changeState('auth');
             }, 0);

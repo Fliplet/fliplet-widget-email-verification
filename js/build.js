@@ -312,8 +312,15 @@ Fliplet.Widget.instance('email-verification', function(data) {
                 return;
               }
 
+              var message = Fliplet.parseError(error);
+
+              // A proxy error page parses to raw HTML, which is no message to show
+              if (!message || /<[a-z!\/][^>]*>/i.test(message)) {
+                message = T('widgets.login.emailVerification.errors.emailVerificationFailed');
+              }
+
               // A refused resend (e.g. the resend cooldown) must not look like a new code was sent
-              vmData.codeErrorMessage = Fliplet.parseError(error) || T('widgets.login.emailVerification.errors.emailVerificationFailed');
+              vmData.codeErrorMessage = message;
               vmData.codeError = true;
               vmData.resentCode = false;
             });

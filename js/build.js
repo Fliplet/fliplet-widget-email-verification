@@ -75,6 +75,10 @@ Fliplet.Widget.instance('email-verification', function(data) {
       el.css('overflow', 'auto');
     }
 
+    // Goes up each time the person opens or leaves the code screen, so a
+    // resend or code check answered after that is ignored
+    var codeScreenVisit = 0;
+
     var vmData = {
       loading: true,
       auth: false,
@@ -88,6 +92,7 @@ Fliplet.Widget.instance('email-verification', function(data) {
       codeErrorMessage: '',
       storedEmail: '',
       resentCode: false,
+      resending: false,
       sendValidationLabel: T('widgets.login.emailVerification.email.actions.send'),
       widgetId: widgetId,
       disableButton: false,
@@ -151,7 +156,8 @@ Fliplet.Widget.instance('email-verification', function(data) {
 
               return dataSource.sendValidation({
                 type: type,
-                where: where
+                where: where,
+                codeFormat: 'alphanumeric'
               })
                 .then(function() {
                   Fliplet.App.Storage.set('user-email', vmData.email);
@@ -171,6 +177,8 @@ Fliplet.Widget.instance('email-verification', function(data) {
             });
         },
         validate: function() {
+          var visit = codeScreenVisit;
+
           Fliplet.Analytics.trackEvent({
             category: 'email_verification',
             action: 'code_verify'
@@ -223,6 +231,7 @@ Fliplet.Widget.instance('email-verification', function(data) {
                       });
                       vmData.verifyCode = false;
                       vmData.confirmation = true;
+                      codeScreenVisit++;
                       vmData.codeError = false;
                       vmData.resentCode = false;
                     })
@@ -231,6 +240,11 @@ Fliplet.Widget.instance('email-verification', function(data) {
                         category: 'email_verification',
                         action: 'authenticate_fail'
                       });
+
+                      if (visit !== codeScreenVisit) {
+                        return;
+                      }
+
                       vmData.codeError = true;
                       vmData.codeErrorMessage = Fliplet.parseError(error);
                       vmData.resentCode = false;
@@ -239,6 +253,7 @@ Fliplet.Widget.instance('email-verification', function(data) {
             });
         },
         showVerify: function() {
+          codeScreenVisit++;
           vmData.auth = false;
           vmData.verifyCode = true;
           vmData.emailError = false;
@@ -253,10 +268,18 @@ Fliplet.Widget.instance('email-verification', function(data) {
           this.showVerify();
         },
         resendCode: function() {
+          if (vmData.resending) {
+            return;
+          }
+
           Fliplet.Analytics.trackEvent({
             category: 'email_verification',
             action: 'code_resend'
           });
+
+          vmData.resending = true;
+
+          var visit = codeScreenVisit;
 
           Fliplet.DataSources.connect(dataSourceId, {
             offline: false
@@ -265,15 +288,45 @@ Fliplet.Widget.instance('email-verification', function(data) {
               var where = {};
 
               where[columns[type + 'Match']] = vmData.email;
-              dataSource.sendValidation({
+
+              return dataSource.sendValidation({
                 type: type,
-                where: where
+                where: where,
+                codeFormat: 'alphanumeric'
               });
+            })
+            .then(function() {
+              vmData.resending = false;
+
+              if (visit !== codeScreenVisit) {
+                return;
+              }
+
               vmData.codeError = false;
               vmData.resentCode = true;
+            })
+            .catch(function(error) {
+              vmData.resending = false;
+
+              if (visit !== codeScreenVisit) {
+                return;
+              }
+
+              var message = Fliplet.parseError(error);
+
+              // A proxy error page parses to raw HTML, which is no message to show
+              if (!message || /<[a-z!\/][^>]*>/i.test(message)) {
+                message = T('widgets.login.emailVerification.errors.emailVerificationFailed');
+              }
+
+              // A refused resend (e.g. the resend cooldown) must not look like a new code was sent
+              vmData.codeErrorMessage = message;
+              vmData.codeError = true;
+              vmData.resentCode = false;
             });
         },
         back: function() {
+          codeScreenVisit++;
           vmData.code = '';
           vmData.codeError = false;
           vmData.resentCode = false;
@@ -407,21 +460,31 @@ Fliplet.Widget.instance('email-verification', function(data) {
           }
         },
         emailError: function(newVal) {
-          if (newVal) {
+          if (newVal && vmData.auth) {
             setTimeout(function() {
               app.changeState('auth');
             }, 0);
           }
         },
         codeError: function(newVal) {
-          if (newVal) {
+          if (newVal && vmData.verifyCode) {
             setTimeout(function() {
               app.changeState('verify-code');
             }, 0);
           }
         },
+        codeErrorMessage: function() {
+          if (!vmData.verifyCode) {
+            return;
+          }
+
+          // The message can change while codeError is already true, so codeError's watcher won't fire
+          setTimeout(function() {
+            app.changeState('verify-code');
+          }, 0);
+        },
         resentCode: function(newVal) {
-          if (newVal) {
+          if (newVal && vmData.verifyCode) {
             setTimeout(function() {
               app.changeState('verify-code');
             }, 0);

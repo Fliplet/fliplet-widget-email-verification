@@ -178,6 +178,9 @@ Fliplet.Widget.instance('email-verification', function(data) {
         },
         validate: function() {
           var visit = codeScreenVisit;
+          // As they are now: after Back the person can type another address
+          var email = vmData.email;
+          var code = vmData.code;
 
           Fliplet.Analytics.trackEvent({
             category: 'email_verification',
@@ -189,10 +192,10 @@ Fliplet.Widget.instance('email-verification', function(data) {
           })
             .then(function(dataSource) {
               var where = {
-                code: vmData.code
+                code: code
               };
 
-              where[columns[type + 'Match']] = vmData.email;
+              where[columns[type + 'Match']] = email;
 
               Fliplet.Session.get()
                 .then(function() {
@@ -206,11 +209,11 @@ Fliplet.Widget.instance('email-verification', function(data) {
                       return Promise.all([
                         Fliplet.App.Storage.set({
                           'fl-chat-source-id': entry.dataSourceId,
-                          'fl-chat-auth-email': vmData.email,
+                          'fl-chat-auth-email': email,
                           'fl-email-verification': entry
                         }),
                         Fliplet.Profile.set({
-                          'email': vmData.email,
+                          'email': email,
                           'user': user
                         })
                       ]).then(function() {
@@ -280,6 +283,7 @@ Fliplet.Widget.instance('email-verification', function(data) {
           vmData.resending = true;
 
           var visit = codeScreenVisit;
+          var email = vmData.email;
 
           Fliplet.DataSources.connect(dataSourceId, {
             offline: false
@@ -287,7 +291,7 @@ Fliplet.Widget.instance('email-verification', function(data) {
             .then(function(dataSource) {
               var where = {};
 
-              where[columns[type + 'Match']] = vmData.email;
+              where[columns[type + 'Match']] = email;
 
               return dataSource.sendValidation({
                 type: type,

@@ -29,12 +29,12 @@
           <p v-html="$t('widgets.login.emailVerification.code.checkSMS')">Enter the verification code that was sent to the phone number associated with <span class="input-email" ref="storedEmail"></span>.</p>
         </template>
       <div class="form-group input-wrapper" v-bind:class="{ 'has-error': codeError}">
-        <input type="tel" v-model="code" class="verify_pin form-control" ref="verificationCode" :placeholder="$t('widgets.login.emailVerification.code.placeholder')">
+        <input type="text" inputmode="text" autocapitalize="characters" autocomplete="one-time-code" autocorrect="off" spellcheck="false" v-model="code" class="verify_pin form-control" ref="verificationCode" :placeholder="$t('widgets.login.emailVerification.code.placeholder')">
         <span v-on:click="back" class="fa fa-chevron-left back"></span>
       </div>
       <p class="pin-error text-danger">\{{ codeErrorMessage }}</p>
       <button class="btn btn-primary verify-code" type="submit" v-html="$t('widgets.login.emailVerification.code.actions.verify')">Verify</button>
-      <span v-on:click="resendCode" class="btn btn-link resend-code" v-html="$t('widgets.login.emailVerification.code.actions.resend')">Resend verification code</span>
+      <span v-on:click="resendCode" class="btn btn-link resend-code" v-bind:class="{ disabled: resending }" v-html="$t('widgets.login.emailVerification.code.actions.resend')">Resend verification code</span>
       <p class="pin-resent text-success" v-html="$t('widgets.login.emailVerification.code.newCodeSent')">A new verification code was sent to your email.</p>
     </form>
   </div>
